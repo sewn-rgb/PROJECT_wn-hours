@@ -18,7 +18,8 @@ Userscript para Tampermonkey que registra os apontamentos de horas feitos no Zen
 
 O cabeçalho do script aponta para este repositório (`@updateURL` / `@downloadURL`). O Tampermonkey compara a `@version` publicada aqui com a instalada e atualiza sozinho quando ela for maior.
 
-- Intervalo de verificação: Tampermonkey → **Configurações** → Modo de configuração **Avançado** → **Atualizações de userscripts**.
+- **Botão no painel:** o ícone ⟳ no cabeçalho do Controle de Horas consulta a versão publicada aqui. Se houver uma mais nova, aparece **Atualizar agora**, que abre a tela do Tampermonkey; é só clicar em **Atualizar** e recarregar o Zendesk. O painel também verifica sozinho a cada 6 horas e marca o ícone com um ponto laranja quando há versão nova.
+- Intervalo de verificação do próprio Tampermonkey: **Configurações** → Modo de configuração **Avançado** → **Atualizações de userscripts**.
 - Forçar agora: painel do Tampermonkey → **Verificar atualizações de userscripts**.
 - O GitHub pode levar alguns minutos para servir o arquivo novo após o push.
 
@@ -50,5 +51,6 @@ No início do script:
 | `META_DIARIA_HORAS` | `8` | Meta do dia em horas (`7.5` = 7h30, `0` desliga o aviso). |
 | `META_AVISO_SEGUNDOS` | `15` | Tempo que o aviso de meta fica na tela. |
 | `BACKUP_LEMBRETE_DIAS` | `7` | Dias sem backup até exibir o lembrete (`0` desliga). |
+| `UPDATE_INTERVALO_HORAS` | `6` | Intervalo da verificação automática de versão nova no painel (`0` = só pelo botão). |
 
 > Alterações feitas direto no editor do Tampermonkey são substituídas na próxima atualização automática. Para mudar esses valores para todos, altere-os aqui no repositório.

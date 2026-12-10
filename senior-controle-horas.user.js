@@ -1,12 +1,15 @@
 // ==UserScript==
 // @name         Senior - Controle Diário de Horas
 // @namespace    WN-Senior
-// @version      5.0.2
+// @version      5.1.0
 // @description  Controle diário de apontamentos Zendesk: captura do "Enviar tempo" em qualquer frame, fechamento automático e ticket automático.
 // @match        *://*/*
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
+// @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
+// @connect      raw.githubusercontent.com
 // @run-at       document-idle
 // @homepageURL  https://github.com/sewn-rgb/PROJECT_wn-hours
 // @updateURL    https://raw.githubusercontent.com/sewn-rgb/PROJECT_wn-hours/main/senior-controle-horas.user.js
@@ -43,6 +46,11 @@
 
     // ---- Dados do ticket (assunto / cliente) lidos da tela ----
     const INFO_KEY = 'wn_senior_ticket_info';
+
+    // ---- Atualização pelo GitHub ----
+    const URL_SCRIPT = 'https://raw.githubusercontent.com/sewn-rgb/PROJECT_wn-hours/main/senior-controle-horas.user.js';
+    const UPDATE_KEY = 'wn_senior_ultima_verificacao';
+    const UPDATE_INTERVALO_HORAS = 6; // verificação automática em segundo plano (0 = só pelo botão)
 
     const RE_TEMPO = /^\d{1,3}:[0-5]\d:[0-5]\d$/;
 
@@ -592,6 +600,19 @@
     #${ROOT_ID} .wn-lembrete-backup{margin-top:6px;padding:6px;border-radius:4px;font-size:9px;line-height:13px;background:rgba(237,150,28,.12);border:1px solid rgba(237,150,28,.45);color:#f5c77a;cursor:pointer}
     #${ROOT_ID} .wn-lembrete-backup:hover{background:rgba(237,150,28,.2)}
     #${ROOT_ID} .wn-lembrete-backup[hidden]{display:none}
+    #${ROOT_ID} .wn-hbtn{position:relative}
+    #${ROOT_ID} .wn-hbtn-ponto{display:none;position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:#ed961c;box-shadow:0 0 6px #ed961c}
+    #${ROOT_ID} .wn-atualizacao.tem-nova .wn-hbtn-ponto{display:block}
+    #${ROOT_ID} .wn-atualizacao.girando svg{animation:wn-girar .8s linear infinite}
+    @keyframes wn-girar{to{transform:rotate(360deg)}}
+    #${ROOT_ID} .wn-update{margin-top:6px;padding:7px;border-radius:4px;font-size:9px;line-height:13px;background:rgba(18,163,127,.14);border:1px solid #1d5c48;color:#c9f5df}
+    #${ROOT_ID} .wn-update[hidden]{display:none}
+    #${ROOT_ID} .wn-update.erro{background:rgba(214,57,57,.12);border-color:rgba(214,57,57,.45);color:#ffb4bc}
+    #${ROOT_ID} .wn-update.nova{background:rgba(237,150,28,.12);border-color:rgba(237,150,28,.5);color:#f5c77a}
+    #${ROOT_ID} .wn-update-acoes{display:flex;gap:5px;margin-top:6px}
+    #${ROOT_ID} .wn-update-acoes button{border:0;border-radius:4px;padding:5px 8px;font-size:9px;cursor:pointer;background:linear-gradient(135deg,#12a37f,#0c7a5f);color:#fff}
+    #${ROOT_ID} .wn-update-acoes button.sec{background:#0a1f18;border:1px solid #1d4a3b;color:#e3f1eb}
+    #${ROOT_ID} .wn-versao{margin-top:6px;text-align:right;font-size:8px;color:#4f6e63}
     #${ROOT_ID} .wn-item-assunto{display:block;font-weight:normal;color:#a9cbbf;font-size:8.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
     #${ROOT_ID} .wn-content{padding:8px}
     #${ROOT_ID} .wn-date{font-size:9px;color:#8fb3a6;display:flex;justify-content:space-between;margin:0 2px 7px}
@@ -817,6 +838,7 @@
                 <header class="wn-header">
                     <span class="wn-header-title">${ICONE} Controle de Horas</span>
                     <span class="wn-header-acoes">
+                        <button class="wn-hbtn wn-atualizacao" title="Verificar atualização no GitHub" aria-label="Verificar atualização"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"></path></svg><i class="wn-hbtn-ponto"></i></button>
                         <button class="wn-hbtn wn-backup" title="Backup: baixar todos os apontamentos (.json)" aria-label="Fazer backup"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></button>
                         <button class="wn-hbtn wn-restaurar" title="Restaurar: importar um backup (.json)" aria-label="Restaurar backup"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"></path></svg></button>
                         <button class="wn-min">−</button>
@@ -855,6 +877,8 @@
                         <span class="wn-ticket-assunto"></span>
                     </div>
                     <div class="wn-lembrete-backup" hidden></div>
+                    <div class="wn-update" hidden></div>
+                    <div class="wn-versao"></div>
                     <div class="wn-status">Aguardando apontamento de horas.</div>
                     <div class="wn-section">Histórico de hoje</div>
                     <div class="wn-history"></div>
@@ -919,6 +943,12 @@
         });
 
         root.querySelector('.wn-backup').addEventListener('click', fazerBackup);
+        root.querySelector('.wn-atualizacao').addEventListener('click', () => verificarAtualizacao(true));
+        root.querySelector('.wn-update').addEventListener('click', e => {
+            if (e.target.closest('[data-wn-instalar]')) instalarAtualizacao();
+            if (e.target.closest('[data-wn-fechar-update]')) root.querySelector('.wn-update').hidden = true;
+        });
+        root.querySelector('.wn-versao').textContent = `v${versaoInstalada()}`;
         root.querySelector('.wn-lembrete-backup').addEventListener('click', fazerBackup);
         root.querySelector('.wn-restaurar').addEventListener('click', () => root.querySelector('.wn-arquivo').click());
         root.querySelector('.wn-arquivo').addEventListener('change', e => {
@@ -2230,6 +2260,121 @@
     }
 
     // =========================================================
+    // ATUALIZAÇÃO PELO GITHUB
+    // =========================================================
+    // Um userscript não consegue trocar o próprio código sozinho. O botão
+    // consulta a versão publicada no GitHub e, se houver uma mais nova, abre
+    // o link do script: o Tampermonkey mostra a tela "Atualizar" e substitui
+    // o código deste mesmo script (os apontamentos continuam no armazenamento).
+
+    function versaoInstalada() {
+        try {
+            return GM_info.script.version;
+        } catch (_) {
+            return '0';
+        }
+    }
+
+    function compararVersao(a, b) {
+        const pa = String(a).split(/[.-]/).map(n => parseInt(n, 10) || 0);
+        const pb = String(b).split(/[.-]/).map(n => parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            const d = (pa[i] || 0) - (pb[i] || 0);
+            if (d) return d > 0 ? 1 : -1;
+        }
+        return 0;
+    }
+
+    function buscarVersaoRemota() {
+        return new Promise((resolve, reject) => {
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: `${URL_SCRIPT}?t=${Date.now()}`, // evita cache
+                headers: { 'Cache-Control': 'no-cache' },
+                timeout: 15000,
+                onload: r => {
+                    if (r.status !== 200) return reject(new Error(`GitHub respondeu ${r.status}`));
+                    const m = String(r.responseText || '').match(/^\/\/\s*@version\s+(\S+)/m);
+                    return m ? resolve(m[1]) : reject(new Error('versão não encontrada no arquivo'));
+                },
+                onerror: () => reject(new Error('sem conexão com o GitHub')),
+                ontimeout: () => reject(new Error('o GitHub demorou para responder'))
+            });
+        });
+    }
+
+    function mostrarUpdate(html, tipo = '') {
+        const el = document.querySelector(`#${ROOT_ID} .wn-update`);
+        if (!el) return;
+        el.className = `wn-update ${tipo}`;
+        el.innerHTML = html;
+        el.hidden = false;
+    }
+
+    async function verificarAtualizacao(manual) {
+        const root = document.getElementById(ROOT_ID);
+        if (!root) return;
+        const botao = root.querySelector('.wn-atualizacao');
+        const atual = versaoInstalada();
+
+        botao.classList.add('girando');
+        if (manual) mostrarUpdate('Verificando a versão publicada no GitHub…');
+
+        try {
+            const remota = await buscarVersaoRemota();
+            GM_setValue(UPDATE_KEY, Date.now());
+
+            if (compararVersao(remota, atual) > 0) {
+                botao.classList.add('tem-nova');
+                botao.title = `Nova versão disponível: v${remota}`;
+                mostrarUpdate(`
+                    <strong>Nova versão disponível: v${escaparHTML(remota)}</strong> (instalada: v${escaparHTML(atual)})
+                    <div class="wn-update-acoes">
+                        <button data-wn-instalar>Atualizar agora</button>
+                        <button class="sec" data-wn-fechar-update>Depois</button>
+                    </div>`, 'nova');
+            } else {
+                botao.classList.remove('tem-nova');
+                botao.title = 'Verificar atualização no GitHub';
+                if (manual) {
+                    mostrarUpdate(`✓ Você já está na versão mais recente (v${escaparHTML(atual)}).`);
+                    setTimeout(() => {
+                        const el = root.querySelector('.wn-update');
+                        if (el && !el.classList.contains('nova')) el.hidden = true;
+                    }, 5000);
+                }
+            }
+        } catch (e) {
+            log('Falha ao verificar atualização:', e.message);
+            if (manual) mostrarUpdate(`Não foi possível verificar: ${escaparHTML(e.message)}.`, 'erro');
+        } finally {
+            botao.classList.remove('girando');
+        }
+    }
+
+    function instalarAtualizacao() {
+        const url = `${URL_SCRIPT}?t=${Date.now()}`;
+        try {
+            GM_openInTab(url, { active: true, insert: true });
+        } catch (_) {
+            window.open(url, '_blank');
+        }
+        mostrarUpdate(`
+            Abri a tela do Tampermonkey em outra aba.<br>
+            1) Clique em <b>Atualizar</b> nessa aba;<br>
+            2) Volte aqui e recarregue o Zendesk (F5).
+            <div class="wn-update-acoes"><button class="sec" data-wn-fechar-update>OK</button></div>`, 'nova');
+    }
+
+    function verificacaoAutomatica() {
+        if (!UPDATE_INTERVALO_HORAS) return;
+        const ultima = Number(GM_getValue(UPDATE_KEY, 0)) || 0;
+        if (Date.now() - ultima >= UPDATE_INTERVALO_HORAS * 3600000) {
+            verificarAtualizacao(false);
+        }
+    }
+
+    // =========================================================
     // META DIÁRIA - aviso quando o total do dia passa da meta
     // =========================================================
 
@@ -2314,6 +2459,7 @@
 
     criarPainel();
     setTimeout(verificarMeta, 1500); // cobre o caso de a meta ter sido batida com a página recarregando
+    setTimeout(verificacaoAutomatica, 5000); // procura versão nova em segundo plano
 
     if (document.body) {
         new MutationObserver(() => {
