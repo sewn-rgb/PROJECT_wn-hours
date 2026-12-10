@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Senior - Controle Diário de Horas
-// @namespace    WN-Senior
+// @namespace    WN - Senior
 // @version      5.1.0
 // @description  Controle diário de apontamentos Zendesk: captura do "Enviar tempo" em qualquer frame, fechamento automático e ticket automático.
 // @match        *://*/*
