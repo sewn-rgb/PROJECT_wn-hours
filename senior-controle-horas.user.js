@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Senior - Controle Diário de Horas
-// @namespace    WN - Senior
-// @version      5.1.0
+// @namespace    WN-Senior
+// @version      5.1.1
 // @description  Controle diário de apontamentos Zendesk: captura do "Enviar tempo" em qualquer frame, fechamento automático e ticket automático.
 // @match        *://*/*
 // @grant        GM_getValue
@@ -43,6 +43,9 @@
     // ---- Backup ----
     const BACKUP_KEY = 'wn_senior_ultimo_backup';
     const BACKUP_LEMBRETE_DIAS = 7; // lembra de fazer backup depois de X dias (0 = nunca lembrar)
+
+    // ---- Botão "Zerar dia" ----
+    const PERMITIR_ZERAR_DIA = false; // false = botão desabilitado (apague apontamentos pelo × no relatório)
 
     // ---- Dados do ticket (assunto / cliente) lidos da tela ----
     const INFO_KEY = 'wn_senior_ticket_info';
@@ -636,7 +639,8 @@
     #${ROOT_ID} .wn-actions button{border:1px solid #1d4a3b;border-radius:4px;padding:6px 8px;font-size:9px;cursor:pointer;background:#0a1f18;color:#e3f1eb}
     #${ROOT_ID} .wn-actions button:hover{border-color:#3ddc97;color:#3ddc97}
     #${ROOT_ID} .wn-actions .wn-zerar{margin-left:auto;background:#3a1a1e;border-color:#5c2a30;color:#ffb4bc}
-    #${ROOT_ID} .wn-actions .wn-zerar:hover{border-color:#ff8a8a;color:#ffd0d5}
+    #${ROOT_ID} .wn-actions .wn-zerar:hover:not(:disabled){border-color:#ff8a8a;color:#ffd0d5}
+    #${ROOT_ID} .wn-actions .wn-zerar:disabled{opacity:.4;cursor:not-allowed}
     #${ROOT_ID} .wn-actions .wn-relatorio{background:linear-gradient(135deg,#12a37f,#0c7a5f);border-color:#12a37f;color:#fff}
     #${ROOT_ID} .wn-actions .wn-relatorio:hover{filter:brightness(1.15);color:#fff}
 
@@ -885,7 +889,7 @@
                     <div class="wn-actions">
                         <button class="wn-atualizar">Atualizar</button>
                         <button class="wn-relatorio">Relatório</button>
-                        <button class="wn-zerar">Zerar dia</button>
+                        <button class="wn-zerar" ${PERMITIR_ZERAR_DIA ? '' : 'disabled title="Desabilitado. Para remover um apontamento, use o × na aba Dia do relatório."'}>Zerar dia</button>
                     </div>
                 </div>
             </section>
@@ -937,6 +941,7 @@
         root.querySelector('.wn-atualizar').addEventListener('click', atualizarPainel);
 
         root.querySelector('.wn-zerar').addEventListener('click', () => {
+            if (!PERMITIR_ZERAR_DIA) return;
             if (!confirm('Deseja apagar os apontamentos de hoje?')) return;
             salvar(registros().filter(r => r.data !== dataBrasilia()));
             atualizarPainel();
