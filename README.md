@@ -34,6 +34,7 @@ O cabeçalho do script aponta para este repositório (`@updateURL` / `@downloadU
 - Captura automática do tempo enviado no modal do Zendesk, com número, assunto e cliente do ticket.
 - Painel **Controle de Horas**: total do dia, progresso da meta diária, total da semana e histórico agrupado por ticket.
 - **Relatório** por dia, semana ou mês, com calendário, remoção de apontamentos e exportação CSV.
+- **Pesquisa de ticket** no relatório: total de horas apontadas para um ticket em todo o histórico, com a lista de apontamentos.
 - **Modo Zendesk**: relatório analítico com gráficos interativos, filtros por período, cliente e ticket, e opção de salvar em PDF.
 - Aviso quando a **meta diária** é atingida.
 - **Backup e restauração** dos apontamentos em arquivo `.json`.

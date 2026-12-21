@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Senior - Controle Diário de Horas
 // @namespace    WN-Senior
-// @version      5.1.1
+// @version      5.2.0
 // @description  Controle diário de apontamentos Zendesk: captura do "Enviar tempo" em qualquer frame, fechamento automático e ticket automático.
 // @match        *://*/*
 // @grant        GM_getValue
@@ -635,7 +635,7 @@
     #${ROOT_ID} .wn-item-meta{display:block;font-weight:normal;color:#6f9184;font-size:8px;margin-top:2px}
     #${ROOT_ID} .wn-item-time{color:#e3f1eb;white-space:nowrap}
     #${ROOT_ID} .wn-empty{text-align:center;padding:10px 0;font-size:9px;color:#6f9184}
-    #${ROOT_ID} .wn-actions{display:flex;gap:5px;margin-top:8px}
+    #${ROOT_ID} .wn-actions{display:flex;align-items:center;gap:6px;position:sticky;bottom:-8px;z-index:2;margin:10px -8px -8px;padding:10px 8px;background:#06130f;border-top:1px solid #173d31;border-radius:0 0 9px 9px}
     #${ROOT_ID} .wn-actions button{border:1px solid #1d4a3b;border-radius:4px;padding:6px 8px;font-size:9px;cursor:pointer;background:#0a1f18;color:#e3f1eb}
     #${ROOT_ID} .wn-actions button:hover{border-color:#3ddc97;color:#3ddc97}
     #${ROOT_ID} .wn-actions .wn-zerar{margin-left:auto;background:#3a1a1e;border-color:#5c2a30;color:#ffb4bc}
@@ -657,6 +657,29 @@
     #${ROOT_ID} .wn-rel-tabs button:hover{color:#e3f1eb}
     #${ROOT_ID} .wn-rel-tabs button.sel{background:linear-gradient(135deg,#12a37f,#0c7a5f);color:#fff;box-shadow:0 0 12px rgba(61,220,151,.25)}
     #${ROOT_ID} .wn-rel-nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+    #${ROOT_ID} .wn-rel-busca{position:relative;display:flex;align-items:center;width:200px}
+    #${ROOT_ID} .wn-rel-busca svg{position:absolute;left:8px;width:13px;height:13px;stroke:#3ddc97;fill:none;stroke-width:2;pointer-events:none}
+    #${ROOT_ID} .wn-rel-busca-input{width:100%;height:28px;box-sizing:border-box;padding:0 26px 0 27px;background:#0a1f18;border:1px solid #1d4a3b;border-radius:5px;color:#e3f1eb;font-size:12px;font-family:inherit;outline:none}
+    #${ROOT_ID} .wn-rel-busca-input::placeholder{color:#6f9184}
+    #${ROOT_ID} .wn-rel-busca-input::-webkit-search-cancel-button{display:none}
+    #${ROOT_ID} .wn-rel-busca-input:focus{border-color:#3ddc97;box-shadow:0 0 10px rgba(61,220,151,.2)}
+    #${ROOT_ID} .wn-rel-busca-limpar{position:absolute;right:4px;border:0;background:transparent;color:#8fb3a6;font-size:15px;line-height:1;cursor:pointer;padding:2px 4px}
+    #${ROOT_ID} .wn-rel-busca-limpar:hover{color:#fff}
+    #${ROOT_ID} .wn-rel-busca-limpar[hidden]{display:none}
+    #${ROOT_ID} .wn-bres{margin-bottom:14px;padding:12px;border:1px solid #2a7a5e;border-radius:8px;background:linear-gradient(160deg,rgba(18,163,127,.16),rgba(6,22,17,.7));box-shadow:0 0 0 1px rgba(61,220,151,.06)}
+    #${ROOT_ID} .wn-bres-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+    #${ROOT_ID} .wn-bres-tit{font-size:11px;color:#8fb3a6}
+    #${ROOT_ID} .wn-bres-tit strong{display:block;font-size:15px;color:#fff;margin-top:2px}
+    #${ROOT_ID} .wn-bres-tit strong a{color:#5fe3a8}
+    #${ROOT_ID} .wn-bres-sub{display:block;font-size:11px;color:#a9cbbf;margin-top:2px}
+    #${ROOT_ID} .wn-bres-x{border:1px solid #1d4a3b;background:#0a1f18;color:#e3f1eb;border-radius:4px;width:22px;height:22px;cursor:pointer;flex:none}
+    #${ROOT_ID} .wn-bres-x:hover{border-color:#3ddc97;color:#3ddc97}
+    #${ROOT_ID} .wn-bres .wn-rel-cards{margin-bottom:10px}
+    #${ROOT_ID} .wn-bres-periodo{font-size:11px;color:#a9cbbf;margin:0 0 8px}
+    #${ROOT_ID} .wn-bres-periodo b{color:#3ddc97}
+    #${ROOT_ID} .wn-bres-vazio{font-size:12px;color:#a9cbbf;padding:4px 0}
+    #${ROOT_ID} .wn-bres-item{cursor:pointer}
+    #${ROOT_ID} .wn-bres-item:hover td{background:rgba(61,220,151,.08)}
     #${ROOT_ID} .wn-rel-nav button{border:1px solid #1d4a3b;background:#0a1f18;color:#e3f1eb;border-radius:5px;padding:5px 9px;cursor:pointer;font-size:12px}
     #${ROOT_ID} .wn-rel-nav button:hover:not(:disabled){border-color:#3ddc97;color:#3ddc97}
     #${ROOT_ID} .wn-rel-nav button:disabled{opacity:.35;cursor:default}
@@ -904,6 +927,11 @@
                             <button data-tipo="dia">Dia</button>
                             <button data-tipo="semana">Semana</button>
                             <button data-tipo="mes">Mês</button>
+                        </div>
+                        <div class="wn-rel-busca">
+                            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+                            <input type="search" class="wn-rel-busca-input" placeholder="Pesquisar ticket" aria-label="Pesquisar ticket" autocomplete="off">
+                            <button class="wn-rel-busca-limpar" aria-label="Limpar pesquisa" hidden>×</button>
                         </div>
                         <div class="wn-rel-nav">
                             <button class="wn-rel-ant" aria-label="Período anterior">‹</button>
@@ -1234,9 +1262,11 @@
         root.querySelector('.wn-rel-prox').disabled = fim >= dataBrasilia();
 
         const corpo = root.querySelector('.wn-rel-body');
+        const htmlBusca = renderizarBusca(inicio, fim);
 
         if (!lista.length) {
-            corpo.innerHTML = '<div class="wn-rel-empty">Nenhum apontamento neste período.</div>';
+            corpo.innerHTML = htmlBusca + '<div class="wn-rel-empty">Nenhum apontamento neste período.</div>';
+            corpo.querySelectorAll('.wn-scroll4').forEach(box => limitarQuatro(box, 'tbody tr'));
             return;
         }
 
@@ -1332,7 +1362,7 @@
                 </div>`;
         }
 
-        corpo.innerHTML = html;
+        corpo.innerHTML = htmlBusca + html;
         corpo.querySelectorAll('.wn-scroll4').forEach(box => limitarQuatro(box, 'tbody tr'));
     }
 
@@ -1526,6 +1556,151 @@
         });
     }
 
+    // =========================================================
+    // PESQUISA DE TICKET NO RELATÓRIO
+    // =========================================================
+    // Procura em TODOS os apontamentos guardados (não só no período exibido).
+
+    const relBusca = { termo: '' };
+
+    function renderizarBusca(inicioPeriodo, fimPeriodo) {
+        const termo = relBusca.termo.trim().replace(/^#/, '');
+        if (!termo) return '';
+
+        const todos = registros();
+        const infos = infoPorTicket();
+        const soNumero = /^\d+$/.test(termo);
+        const t = termo.toLowerCase();
+
+        // tickets que combinam com a pesquisa
+        const encontrados = [...new Set(todos.map(r => String(r.ticket)))].filter(tk => {
+            if (soNumero) return tk.includes(termo);
+            const i = infos.get(tk) || {};
+            return `${i.assunto || ''} ${i.cliente || ''} ${i.organizacao || ''}`.toLowerCase().includes(t);
+        });
+
+        const fecharBtn = '<button class="wn-bres-x" data-busca-limpar aria-label="Fechar pesquisa">×</button>';
+
+        if (!encontrados.length) {
+            return `<div class="wn-bres"><div class="wn-bres-topo">
+                <div class="wn-bres-tit">Pesquisa: "${escaparHTML(termo)}"
+                    <span class="wn-bres-vazio">Nenhum apontamento encontrado para esse ticket.</span></div>
+                ${fecharBtn}</div></div>`;
+        }
+
+        const exato = soNumero && encontrados.includes(termo) ? termo : (encontrados.length === 1 ? encontrados[0] : null);
+
+        // vários tickets parecidos: lista para escolher
+        if (!exato) {
+            const linhas = encontrados.map(tk => {
+                const regs = todos.filter(r => String(r.ticket) === tk);
+                const seg = regs.reduce((a, r) => a + Number(r.segundos || 0), 0);
+                const i = infos.get(tk) || {};
+                return { tk, seg, qtd: regs.length, assunto: i.assunto || '', cliente: i.cliente || '' };
+            }).sort((a, b) => b.seg - a.seg);
+
+            return `<div class="wn-bres">
+                <div class="wn-bres-topo">
+                    <div class="wn-bres-tit">Pesquisa: "${escaparHTML(termo)}"
+                        <span class="wn-bres-sub">${linhas.length} tickets encontrados. Clique em um para ver o detalhe.</span></div>
+                    ${fecharBtn}
+                </div>
+                <div class="wn-scroll4"><table>
+                    <thead><tr><th>Ticket</th><th>Cliente</th><th class="num">Apont.</th><th class="num">Total</th></tr></thead>
+                    <tbody>${linhas.map(l => `
+                        <tr class="wn-bres-item" data-busca-ticket="${escaparHTML(l.tk)}">
+                            <td>#${escaparHTML(l.tk)}${l.assunto ? `<span class="wn-rel-assunto">${escaparHTML(l.assunto)}</span>` : ''}</td>
+                            <td>${escaparHTML(l.cliente || '—')}</td>
+                            <td class="num">${l.qtd}</td>
+                            <td class="num">${formatar(l.seg)}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table></div>
+            </div>`;
+        }
+
+        // detalhe de um ticket
+        const regs = todos
+            .filter(r => String(r.ticket) === exato)
+            .sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
+        const total = regs.reduce((a, r) => a + Number(r.segundos || 0), 0);
+        const dias = new Set(regs.map(r => r.data)).size;
+        const noPeriodo = regs
+            .filter(r => r.data >= inicioPeriodo && r.data <= fimPeriodo)
+            .reduce((a, r) => a + Number(r.segundos || 0), 0);
+        const primeiro = regs[regs.length - 1];
+        const ultimo = regs[0];
+        const i = infos.get(exato) || {};
+        const sub = [i.assunto, i.cliente].filter(Boolean).map(escaparHTML).join(' · ');
+
+        return `<div class="wn-bres">
+            <div class="wn-bres-topo">
+                <div class="wn-bres-tit">Resultado da pesquisa
+                    <strong>${linkTicket(exato)}</strong>
+                    ${sub ? `<span class="wn-bres-sub">${sub}</span>` : ''}
+                </div>
+                ${fecharBtn}
+            </div>
+            <div class="wn-rel-cards">
+                <div class="wn-rel-card"><span>Total apontado</span><strong>${formatar(total)}</strong></div>
+                <div class="wn-rel-card"><span>Apontamentos</span><strong>${regs.length}</strong></div>
+                <div class="wn-rel-card"><span>Dias com apontamento</span><strong>${dias}</strong></div>
+                <div class="wn-rel-card"><span>Primeiro / último</span><strong style="font-size:12px;line-height:22px">${dataBR(primeiro.data).slice(0, 5)} → ${dataBR(ultimo.data)}</strong></div>
+            </div>
+            <p class="wn-bres-periodo">No período exibido (${escaparHTML(rotuloPeriodo(relEstado.tipo, inicioPeriodo, fimPeriodo))}): <b>${formatar(noPeriodo)}</b></p>
+            <div class="wn-scroll4"><table>
+                <thead><tr><th>Data</th><th>Hora</th><th>Origem</th><th class="num">Duração</th></tr></thead>
+                <tbody>${regs.map(r => `
+                    <tr>
+                        <td>${DIAS_SEMANA[paraData(r.data).getUTCDay()]}, ${dataBR(r.data)}</td>
+                        <td>${escaparHTML(r.hora || '—')}</td>
+                        <td>${escaparHTML(r.origem || 'enviar tempo')}</td>
+                        <td class="num">${escaparHTML(r.duracao)}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table></div>
+        </div>`;
+    }
+
+    function configurarBusca(root) {
+        const input = root.querySelector('.wn-rel-busca-input');
+        const limpar = root.querySelector('.wn-rel-busca-limpar');
+        let timer;
+
+        const aplicar = valor => {
+            relBusca.termo = valor;
+            input.value = valor;
+            limpar.hidden = !valor;
+            renderizarRelatorio(root);
+            root.querySelector('.wn-rel-body').scrollTop = 0;
+        };
+
+        input.addEventListener('input', () => {
+            limpar.hidden = !input.value;
+            clearTimeout(timer);
+            timer = setTimeout(() => aplicar(input.value), 250);
+        });
+
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                clearTimeout(timer);
+                aplicar(input.value);
+            } else if (e.key === 'Escape' && input.value) {
+                e.stopPropagation(); // Esc limpa a pesquisa em vez de fechar o relatório
+                clearTimeout(timer);
+                aplicar('');
+            }
+        });
+
+        limpar.addEventListener('click', () => { aplicar(''); input.focus(); });
+
+        root.querySelector('.wn-rel-body').addEventListener('click', e => {
+            const item = e.target.closest('[data-busca-ticket]');
+            if (item && !e.target.closest('a')) { aplicar(item.dataset.buscaTicket); return; }
+            if (e.target.closest('[data-busca-limpar]')) aplicar('');
+        });
+    }
+
     function configurarRelatorio(root) {
         const overlay = root.querySelector('.wn-rel-overlay');
 
@@ -1568,6 +1743,7 @@
             renderizarRelatorio(root);
         });
         root.querySelector('.wn-rel-csv').addEventListener('click', exportarCSV);
+        configurarBusca(root);
         root.querySelector('.wn-rel-zendesk').addEventListener('click', () => {
             fecharCalendario(root);
             zAbrir(root);
