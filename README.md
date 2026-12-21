@@ -39,6 +39,10 @@ O cabeçalho do script aponta para este repositório (`@updateURL` / `@downloadU
 - Aviso quando a **meta diária** é atingida.
 - **Backup e restauração** dos apontamentos em arquivo `.json`.
 
+
+<img width="1321" height="896" alt="image" src="https://github.com/user-attachments/assets/642262a8-8592-468b-8416-5431b7c15b1f" />
+
+
 ## Dados
 
 Os apontamentos ficam salvos **no armazenamento do Tampermonkey de cada navegador**. As atualizações do script não apagam esses dados, mas eles **não** são sincronizados entre máquinas. Para levar o histórico para outra máquina, use **Backup** no painel e **Restaurar** na outra.
