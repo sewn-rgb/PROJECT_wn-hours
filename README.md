@@ -47,7 +47,7 @@ O cabeçalho do script aponta para este repositório (`@updateURL` / `@downloadU
 
 Os apontamentos ficam salvos **no armazenamento do Tampermonkey de cada navegador**. As atualizações do script não apagam esses dados, mas eles **não** são sincronizados entre máquinas. Para levar o histórico para outra máquina, use **Backup** no painel e **Restaurar** na outra.
 
-## Configurações
+## Configurações.
 
 No início do script:
 
